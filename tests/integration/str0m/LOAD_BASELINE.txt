@@ -1,0 +1,33 @@
+Observed on 2026-11-27 with the release SFU fixture.
+Command: tests/integration/str0m/run.sh release --skip-build --load --shards 4
+
+seed=42 shards=4 users=100
+phase=0 shard=0 peers=27 rooms=3 rx_rtp=108 fanout=330
+phase=0 shard=1 peers=27 rooms=3 rx_rtp=90 fanout=288
+phase=0 shard=2 peers=18 rooms=2 rx_rtp=48 fanout=162
+phase=0 shard=3 peers=18 rooms=2 rx_rtp=60 fanout=222
+phase=0 active_users=90
+phase=1 shard=0 peers=30 rooms=3 rx_rtp=108 fanout=366
+phase=1 shard=1 peers=30 rooms=3 rx_rtp=90 fanout=336
+phase=1 shard=2 peers=20 rooms=2 rx_rtp=48 fanout=180
+phase=1 shard=3 peers=20 rooms=2 rx_rtp=60 fanout=258
+phase=1 active_users=100
+phase=2 shard=0 peers=27 rooms=3 rx_rtp=90 fanout=234
+phase=2 shard=1 peers=27 rooms=3 rx_rtp=72 fanout=222
+phase=2 shard=2 peers=18 rooms=2 rx_rtp=36 fanout=114
+phase=2 shard=3 peers=18 rooms=2 rx_rtp=48 fanout=162
+phase=2 active_users=90
+phase=3 shard=0 peers=30 rooms=3 rx_rtp=108 fanout=366
+phase=3 shard=1 peers=30 rooms=3 rx_rtp=90 fanout=336
+phase=3 shard=2 peers=20 rooms=2 rx_rtp=48 fanout=180
+phase=3 shard=3 peers=20 rooms=2 rx_rtp=60 fanout=258
+phase=3 active_users=100
+shard=0 connections=33 releases=33
+shard=1 connections=33 releases=33
+shard=2 connections=22 releases=22
+shard=3 connections=22 releases=22
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out
+
+Docker confirmation (2026-11-27)
+Command: SFU_LOAD_SEED=42 tests/integration/str0m/run-docker.sh
+PASS. All phase and release counts above matched on the running four-shard container.

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ufsrv SFU API</title>
+  <link rel="stylesheet" href="./swagger-ui/swagger-ui.css">
+  <link rel="stylesheet" href="./swagger-ui/index.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="./swagger-ui/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="./swagger-ui/favicon-16x16.png">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="./swagger-ui/swagger-ui-bundle.js"></script>
+  <script src="./swagger-ui/swagger-ui-standalone-preset.js"></script>
+  <script>
+    window.ui = SwaggerUIBundle({
+      dom_id: "#swagger-ui",
+      urls: [
+        { name: "sfu", url: "./specs/sfu.json" }
+      ],
+      presets: [
+        SwaggerUIBundle.presets.apis,
+        SwaggerUIStandalonePreset
+      ],
+      layout: "StandaloneLayout",
+      deepLinking: true,
+      validatorUrl: null
+    });
+  </script>
+</body>
+</html>

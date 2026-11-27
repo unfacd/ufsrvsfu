@@ -1,0 +1,44 @@
+str0m harness against ufsrvsfu
+preset:        release
+server:        /home/devops/repos/1.ufsrv/ufsrvsfu/build/release/src/ufsrvsfu
+rest:          127.0.0.1:44081
+console:       127.0.0.1:46309
+shard udp:     127.0.0.1:40307
+transport:     {"shard":0,"address":"127.0.0.1","port":40307,"ice_ufrag":"af4e9985","ice_pwd":"48adb4ac59e0f29ad6705759","dtls_fingerprint":"43:1c:2a:67:e6:b1:65:01:1c:88:bc:43:f6:44:32:e6:d0:32:7f:67:5a:c3:86:c0:ff:8e:ba:5e:ae:37:af:dd"}
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/harness.rs (target/debug/build/sfu-e2e/95e6062d2ceb5762/out/harness-95e6062d2ceb5762)
+
+running 6 tests
+test a_lost_packet_is_recovered_by_nack ... ok
+test a_sender_report_reaches_the_subscriber ... ok
+test a_wrong_fingerprint_never_delivers_media ... ok
+test ice_dtls_and_fingerprint ... ok
+test joins_inside_the_window_coalesce_into_one_pli ... ok
+test rtp_is_forwarded_with_ssrc_and_sequence_rewrite ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.16s
+
+
+shard counters
+  peer_count                   0
+  rooms                        0
+  rx_datagrams                 147
+  rx_rtp                       44
+  rx_rtcp                      11
+  media_fanned_out             34
+  fanout_skipped               0
+  nack_received                6
+  nack_retransmits             1
+  nack_misses                  578
+  pli_forwarded                1
+  pli_suppressed               2
+  sr_relayed                   7
+  dtls_handshakes_completed    12
+  dtls_fingerprint_mismatches  1
+  rtcp_unknown_type            0
+  rtcp_malformed               0
+  rtcp_auth_fail               0
+  srtp_unprotect_failures      0
+  srtp_protect_failures        0
+  drops_send                   0

@@ -1,0 +1,678 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "unfacd ufsrv SFU API",
+    "version": "1.0",
+    "description": "Signalling-facing control plane of the ufsrvsfu SFU. The engine parses no SDP and generates none: GET /v1/sfu/transport/{shard} returns the document from which a signalling server writes one SDP answer - the shard's own ICE credentials, its single host candidate and the SHA-256 fingerprint of the process's DTLS certificate - and the POST verbs provision the session that answer describes.\n\nCommands are queued to the shard that owns the room and applied between its receive turns, so a 200 means the command was accepted and routed, not that it has already run. State is read back from the shard's console document, which is administration and not part of this API.\n\nNothing is guessed at: a missing, unparsable or out-of-range field is a 400 whose message names the parameter. Shard indices are validated against the running set. The REST listener's auth handler runs before every route; this build registers an inspecting handler that authenticates nothing, so a deployment must place its own credential policy there.",
+    "license": {
+      "name": "AGPL-3.0-or-later",
+      "identifier": "AGPL-3.0-or-later"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080",
+      "description": "The rest listener as the sample config declares it"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Transport",
+      "description": "What signalling needs to write the SDP answer."
+    },
+    {
+      "name": "Session",
+      "description": "Peer, room, track and subscription provisioning."
+    }
+  ],
+  "paths": {
+    "/v1/sfu/transport/{shard}": {
+      "get": {
+        "tags": [
+          "Transport"
+        ],
+        "operationId": "getTransport",
+        "summary": "The transport document for one shard",
+        "description": "Returns everything an SDP answer needs: the address and port the shard's socket is bound to, the shard's own ICE ufrag and password (8 and 24 hex characters, generated at onboarding and never outliving the socket), and the SHA-256 of the DTLS certificate as lowercase colon-separated hex. Immutable after onboarding, so the call never blocks on a shard thread. The certificate is per process, so signalling must read the fingerprint on every start rather than cache it.",
+        "parameters": [
+          {
+            "name": "shard",
+            "in": "path",
+            "required": true,
+            "description": "Zero-based shard index.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transport document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/v1/sfu/peer": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "registerPeer",
+        "summary": "Register a peer before it can be nominated",
+        "description": "Records the peer's ufrag, its remote password and, optionally, the SHA-256 of its DTLS certificate. The ufrag is what identifies the peer in STUN USERNAME; the password is the remote credential and authenticates nothing inbound - the shard checks requests with its own ice-pwd (RFC 8445). A later binding request whose certificate does not match the fingerprint fails the handshake.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "shard",
+                  "ufrag",
+                  "password"
+                ],
+                "properties": {
+                  "shard": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ufrag": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "fingerprint": {
+                    "type": "string",
+                    "description": "SHA-256 of the peer certificate as 64 hex characters; omitted means the peer is not fingerprint-gated.",
+                    "pattern": "^[0-9a-fA-F]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Registered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Peer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerNotRunning"
+          }
+        }
+      }
+    },
+    "/v1/sfu/room": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "createRoom",
+        "summary": "Create a room owned by one shard",
+        "description": "The room is bounded by rooms.max on that shard. Duplicate room ids and a full room index are rejected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "shard",
+                  "room_id"
+                ],
+                "properties": {
+                  "shard": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "room_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerNotRunning"
+          }
+        }
+      }
+    },
+    "/v1/sfu/join": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "joinRoom",
+        "summary": "Attach a registered peer to a room",
+        "description": "A peer belongs to one room. Joining is what makes it resolvable as a publisher or subscriber there.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "shard",
+                  "room_id",
+                  "ufrag"
+                ],
+                "properties": {
+                  "shard": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "room_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "ufrag": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Joined.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Join"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerNotRunning"
+          }
+        }
+      }
+    },
+    "/v1/sfu/track": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "addTrack",
+        "summary": "Publish one SSRC from a peer in a room",
+        "description": "Declares a publisher track: the shard learns its SSRC, its kind and its RTP clock, grants the NACK retention ring and is then able to report on it. The engine is codec-agnostic - a track is audio or video plus a clock rate, nothing more - so no payload type is involved here. Re-publishing the same SSRC restates the kind and clock.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "shard",
+                  "room_id",
+                  "ufrag",
+                  "ssrc",
+                  "kind"
+                ],
+                "properties": {
+                  "shard": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "room_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "ufrag": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "ssrc": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "audio",
+                      "video"
+                    ]
+                  },
+                  "clock_rate": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295,
+                    "description": "RTP units per second; 0 accepts the kind's default (48000 audio, 90000 video)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Track declared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Track"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerNotRunning"
+          }
+        }
+      }
+    },
+    "/v1/sfu/subscribe": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "subscribe",
+        "summary": "Bind a publisher SSRC to the SSRC a subscriber receives",
+        "description": "Creates the subscription the fan-out path uses: outbound SSRC, sequence offset and the publisher track behind it. The subscriber sees its own SSRC and sequence (publisher sequence plus seq_offset) and timestamps pass through unchanged. A new binding, or a rebind to a different outbound SSRC, asks the publisher for one keyframe through the per-publisher throttle; a video track only, and a request inside rtcp.pli_min_interval_ms is coalesced rather than sent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "shard",
+                  "room_id",
+                  "ufrag",
+                  "publisher_ssrc",
+                  "out_ssrc"
+                ],
+                "properties": {
+                  "shard": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "room_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "ufrag": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "The subscriber."
+                  },
+                  "publisher_ssrc": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  },
+                  "out_ssrc": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "maximum": 4294967295,
+                    "description": "The SSRC the subscriber receives; never the publisher's."
+                  },
+                  "seq_offset": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535,
+                    "default": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bound.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerNotRunning"
+          }
+        }
+      }
+    },
+    "/v1/sfu/leave": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "leave",
+        "summary": "Release a peer and everything it owns",
+        "description": "Drops the room membership, the SSRC index entries, the subscriptions, the ICE ufrag, the DTLS handshake and the SRTP sessions. Other peers in the room keep running.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "shard",
+                  "ufrag"
+                ],
+                "properties": {
+                  "shard": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ufrag": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Released.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Left"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerNotRunning"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "A required field was missing, unparsable, out of range, or the engine refused the command (unknown shard, full room index, duplicate binding). The message names the parameter or the verb.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "invalid or missing 'kind'"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "The route exists but not for this method; Allow names the accepted one.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "POST required"
+            }
+          }
+        }
+      },
+      "ServerNotRunning": {
+        "description": "The SFU protocol has not started, so there is nothing to provision.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "server not running"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Transport": {
+        "type": "object",
+        "description": "One shard's SDP-facing view. Every field is immutable after onboarding.",
+        "required": [
+          "shard",
+          "address",
+          "port",
+          "ice_ufrag",
+          "ice_pwd",
+          "dtls_fingerprint"
+        ],
+        "properties": {
+          "shard": {
+            "type": "integer",
+            "description": "Zero-based shard index."
+          },
+          "address": {
+            "type": "string",
+            "description": "The address the shard's socket is bound to; a wildcard bind reports 0.0.0.0 or ::.",
+            "examples": [
+              "127.0.0.1"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "description": "The shard's own UDP port (base_port + shard).",
+            "examples": [
+              40000
+            ]
+          },
+          "ice_ufrag": {
+            "type": "string",
+            "description": "The shard's ICE ufrag, 8 hex characters.",
+            "examples": [
+              "de1a9d1a"
+            ]
+          },
+          "ice_pwd": {
+            "type": "string",
+            "description": "The shard's ICE password, 24 hex characters. Requests to this shard are signed with it and its responses verified with it.",
+            "examples": [
+              "34934628a94f7580d11daf81"
+            ]
+          },
+          "dtls_fingerprint": {
+            "type": "string",
+            "description": "SHA-256 of the DTLS certificate as lowercase colon-separated hex (95 characters), for a=fingerprint:sha-256. Generated once per process unless the host configured a certificate path.",
+            "examples": [
+              "d4:6a:69:a5:8b:c1:f6:c0:20:96:da:0c:4e:4f:6f:0f:ee:22:09:dc:9d:d6:32:8d:5e:c7:d3:e2:f8:b0:79:48"
+            ]
+          }
+        }
+      },
+      "Peer": {
+        "type": "object",
+        "properties": {
+          "registered": {
+            "type": "boolean"
+          },
+          "shard": {
+            "type": "integer"
+          },
+          "ufrag": {
+            "type": "string"
+          }
+        }
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "shard": {
+            "type": "integer"
+          },
+          "room_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Join": {
+        "type": "object",
+        "properties": {
+          "joined": {
+            "type": "boolean"
+          },
+          "shard": {
+            "type": "integer"
+          },
+          "room_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ufrag": {
+            "type": "string"
+          }
+        }
+      },
+      "Track": {
+        "type": "object",
+        "properties": {
+          "track_added": {
+            "type": "boolean"
+          },
+          "ssrc": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "audio",
+              "video"
+            ]
+          }
+        }
+      },
+      "Subscription": {
+        "type": "object",
+        "properties": {
+          "subscribed": {
+            "type": "boolean"
+          },
+          "out_ssrc": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "seq_offset": {
+            "type": "integer",
+            "description": "Added to every forwarded sequence number."
+          }
+        }
+      },
+      "Left": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "boolean"
+          },
+          "shard": {
+            "type": "integer"
+          },
+          "ufrag": {
+            "type": "string"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "security": []
+}

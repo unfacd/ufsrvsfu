@@ -1,0 +1,9 @@
+/build/
+/cmake-build-*/
+/.idea/
+/CMakeUserPresets.json
+
+/dev/scripts/ufsrv_config_generator/*
+!/dev/scripts/ufsrv_config_generator/ufsrvsfu/
+/dev/scripts/ufsrv_config_generator/ufsrvsfu/*
+!/dev/scripts/ufsrv_config_generator/ufsrvsfu/ufsrv_config_generator_fields.c.input

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFU live media test</title>
+<style>
+  body{margin:40px auto;padding:0 20px;max-width:850px;background:#10161d;color:#e9f2f7;font:17px system-ui}
+  video{display:block;width:100%;aspect-ratio:16/9;background:#191f29;border-radius:10px}
+  button{font:inherit;padding:8px 16px;margin:12px 8px 8px 0;border-radius:6px;border:0}
+  #status{font-family:monospace;white-space:pre-wrap}
+</style>
+<h1>SFU live media test</h1>
+<video autoplay playsinline muted></video>
+<button id="join">Join</button>
+<button id="audio" disabled>Unmute tone</button>
+<button id="restart" disabled>Restart ICE</button>
+<button id="leave" disabled>Leave</button>
+<p id="status" aria-live="polite">Ready</p>
+<script src="/demo.js"></script>
+</html>

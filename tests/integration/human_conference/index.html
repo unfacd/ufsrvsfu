@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFU test conference</title>
+<style>
+body{margin:36px auto;padding:0 20px;max-width:1100px;font:17px system-ui;background:#111923;color:#edf4fa}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+figure{margin:0} figcaption{margin:8px 0}
+video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#202c39;border-radius:8px}
+button{padding:8px 14px;margin:12px 4px 0 0;font:inherit}
+#status{white-space:pre-line}
+</style>
+<h1>SFU test conference</h1>
+<div class="grid">
+    <figure><video id="local" autoplay playsinline muted></video><figcaption>Your camera</figcaption></figure>
+    <figure><video id="remote" autoplay playsinline></video><figcaption>Other participant</figcaption></figure>
+</div>
+<button id="join" disabled>Join with camera and microphone</button>
+<button id="mic" disabled>Mute microphone</button>
+<button id="camera" disabled>Turn camera off</button>
+<button id="play" hidden>Play remote media</button>
+<button id="leave" disabled>Leave</button>
+<p id="status" role="status">Checking invitation…</p>
+<script src="/call.js"></script>
+</html>
